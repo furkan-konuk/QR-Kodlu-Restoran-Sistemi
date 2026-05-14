@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Q-Link - Yönetim</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 text-gray-800 min-h-screen">
+  <header class="bg-green-600 text-white shadow-md sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-4 py-3 sm:py-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div>
+          <h1 class="text-xl sm:text-2xl md:text-3xl font-bold">Yönetim</h1>
+          <p class="text-green-100 text-xs sm:text-sm">Kontrol paneli</p>
+        </div>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <button type="button" onclick="refreshAll()" class="bg-green-500 hover:bg-green-400 px-3 sm:px-4 py-2.5 min-h-[44px] rounded-xl text-xs sm:text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-white/50">Yenile</button>
+        <button type="button" onclick="resetSystemData()" class="bg-red-500 hover:bg-red-600 px-3 sm:px-4 py-2.5 min-h-[44px] rounded-xl text-xs sm:text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-red-200">Sıfırla</button>
+      </div>
+    </div>
+  </header>
+
+  <section class="max-w-7xl mx-auto px-4 py-6">
+    <div class="bg-white rounded-2xl shadow-md p-6">
+      <h2 class="text-2xl md:text-3xl font-bold">Yönetim Ekranı</h2>
+      <p class="text-gray-500 mt-2">Genel görünüm, masa yönetimi ve menü yönetimi ayrı sekmelerde toplandı.</p>
+
+      <div class="mt-5 flex flex-wrap gap-2 sm:gap-3">
+        <button id="tab-overview-btn" onclick="switchAdminTab('overview')" class="px-3 sm:px-4 py-2 text-sm sm:text-base rounded-xl font-semibold bg-green-600 text-white">Genel Bakış</button>
+        <button id="tab-tables-btn" onclick="switchAdminTab('tables')" class="px-3 sm:px-4 py-2 text-sm sm:text-base rounded-xl font-semibold bg-white text-gray-700 border border-gray-200">Masa</button>
+        <button id="tab-menu-btn" onclick="switchAdminTab('menu')" class="px-3 sm:px-4 py-2 text-sm sm:text-base rounded-xl font-semibold bg-white text-gray-700 border border-gray-200">Menü</button>
+        <button id="tab-waiters-btn" onclick="switchAdminTab('waiters')" class="px-3 sm:px-4 py-2 text-sm sm:text-base rounded-xl font-semibold bg-white text-gray-700 border border-gray-200">Garson</button>
+      </div>
+    </div>
+  </section>
+
+  <main class="max-w-7xl mx-auto px-4 pb-10">
+    <section id="tab-overview" class="space-y-6">
+      <section id="statsGrid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5"></section>
+
+      <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+        <section class="xl:col-span-2 bg-white rounded-2xl shadow-md p-5">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-xl font-bold">Tüm Siparişler</h3>
+            <span class="text-sm text-gray-500">Canlı görünüm</span>
+          </div>
+          <div class="hidden md:block overflow-x-auto">
+            <table class="w-full text-left text-sm">
+              <thead>
+                <tr class="border-b text-gray-500 text-xs">
+                  <th class="py-2 px-2">No</th>
+                  <th class="py-2 px-2">Masa</th>
+                  <th class="py-2 px-2">Ürünler</th>
+                  <th class="py-2 px-2">Tutar</th>
+                  <th class="py-2 px-2">Durum</th>
+                  <th class="py-2 px-2">Garson</th>
+                  <th class="py-2 px-2">İşlem</th>
+                </tr>
+              </thead>
+              <tbody id="ordersTableBody"></tbody>
+            </table>
+          </div>
+          <div id="ordersCardView" class="md:hidden space-y-3"></div>
+        </section>
+        <aside class="space-y-6 order-3 xl:order-2">
+          <div class="bg-white rounded-2xl shadow-md p-5">
+            <h3 class="text-xl font-bold mb-4">Popüler Ürünler</h3>
+            <div id="popularProducts" class="space-y-3"></div>
+          </div>
+          <div class="bg-white rounded-2xl shadow-md p-5">
+            <h3 class="text-xl font-bold mb-4">Durum Özeti</h3>
+            <div id="statusSummary" class="space-y-3"></div>
+          </div>
+        </aside>
+      </div>
+
+      <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+        <section class="xl:col-span-2 bg-white rounded-2xl shadow-md p-5">
+          <h3 class="text-xl font-bold mb-4">Masa Durumları</h3>
+          <div id="tableGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-4"></div>
+        </section>
+        <aside class="bg-white rounded-2xl shadow-md p-5">
+          <h3 class="text-xl font-bold mb-4">Masa Renk Anlamları</h3>
+          <div class="space-y-3">
+            <div class="flex justify-between border-b pb-2"><span>Boş</span><span class="px-3 py-1 rounded-full text-sm bg-green-100 text-green-700">Yeşil</span></div>
+            <div class="flex justify-between border-b pb-2"><span>Sipariş Bekliyor</span><span class="px-3 py-1 rounded-full text-sm bg-yellow-100 text-yellow-700">Sarı</span></div>
+            <div class="flex justify-between border-b pb-2"><span>Hazırlanıyor</span><span class="px-3 py-1 rounded-full text-sm bg-yellow-100 text-yellow-700">Sarı</span></div>
+            <div class="flex justify-between border-b pb-2"><span>Servise Hazır</span><span class="px-3 py-1 rounded-full text-sm bg-orange-100 text-orange-700">Turuncu</span></div>
+            <div class="flex justify-between"><span>Servis Edildi</span><span class="px-3 py-1 rounded-full text-sm bg-purple-100 text-purple-700">Mor</span></div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section id="tab-tables" class="hidden space-y-6">
+      <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+        <section class="xl:col-span-2 bg-white rounded-2xl shadow-md p-5">
+          <h3 class="text-xl font-bold mb-4">Masa Yönetimi</h3>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4">
+            <input id="newTableNumber" type="number" placeholder="Örn: 15" class="md:col-span-2 px-4 py-3 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-green-500">
+          </div>
+          <button onclick="addTable()" class="bg-green-600 hover:bg-green-700 text-white px-5 py-3 rounded-xl font-semibold">Masa Ekle</button>
+          
+          <div class="mt-6 rounded-2xl border border-green-100 bg-green-50 p-4">
+            <label for="qrBaseUrlInput" class="block text-sm font-bold text-gray-800">Telefon QR adresi</label>
+            <p class="mt-1 text-sm text-gray-600">Telefon ve bilgisayar aynı Wi-Fi'da olmalı. QR kodlar bu adrese göre üretilir.</p>
+            <div class="mt-3 flex flex-col sm:flex-row gap-2">
+              <input id="qrBaseUrlInput" type="text" placeholder="Örn: http://192.168.1.34:3000" class="flex-1 px-4 py-3 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-green-500">
+              <button type="button" onclick="saveQrBaseUrlFromInput()" class="bg-green-600 hover:bg-green-700 text-white px-4 py-3 rounded-xl font-semibold">Kaydet</button>
+            </div>
+            <p id="qrBaseUrlHint" class="mt-2 text-xs text-gray-600"></p>
+          </div>
+
+          <div class="mt-6">
+            <h4 class="font-bold text-lg mb-3">Mevcut Masalar ve QR Kodları</h4>
+            <div id="tableManagementList" class="space-y-3"></div>
+          </div>
+        </section>
+        <aside class="bg-white rounded-2xl shadow-md p-5">
+          <h3 class="text-xl font-bold mb-4">Açıklama</h3>
+          <p class="text-sm text-gray-500 leading-6">Bu sekmede masa ekleme, silme ve durum değiştirme işlemleri yapılır. Her masanın QR kodu kendi müşteri linkini açar. QR Base URL'yi ayarlamayı unutmayın!</p>
+        </aside>
+      </div>
+    </section>
+
+    <section id="tab-menu" class="hidden space-y-6">
+      <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+        <section class="bg-white rounded-2xl shadow-md p-5">
+          <h3 class="text-xl font-bold mb-4">Kategori Yönetimi</h3>
+          <div class="flex gap-3 mb-4">
+            <input id="newCategoryName" type="text" placeholder="Yeni kategori adı" class="flex-1 px-4 py-3 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-green-500">
+            <button onclick="addCategory()" class="bg-green-600 hover:bg-green-700 text-white px-4 py-3 rounded-xl font-semibold">Ekle</button>
+          </div>
+          <div id="categoryList" class="space-y-3"></div>
+        </section>
+
+        <section class="bg-white rounded-2xl shadow-md p-5">
+          <h3 class="text-xl font-bold mb-4">Menüye Ürün Ekle</h3>
+          <div class="space-y-3">
+            <input id="productName" type="text" placeholder="Ürün adı" class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-green-500">
+            <input id="productPrice" type="number" placeholder="Fiyat" class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-green-500">
+            <select id="productCategory" class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-green-500"></select>
+            <input id="productEtaMinutes" type="number" min="1" max="240" placeholder="Tahmini servis süresi (dk) (örn: 15)" class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-green-500">
+            <input id="productDesc" type="text" placeholder="Açıklama" class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-green-500">
+            <input id="productImage" type="text" placeholder="Görsel URL" class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-green-500">
+            <button onclick="addProduct()" class="w-full bg-green-600 hover:bg-green-700 text-white py-3 rounded-xl font-semibold">Ürün Ekle</button>
+          </div>
+        </section>
+
+        <section class="bg-white rounded-2xl shadow-md p-5">
+          <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-4">
+            <h3 class="text-xl font-bold">Menü Ürünleri</h3>
+            <input id="menuSearch" type="text" oninput="renderMenuList()" placeholder="Ürün ara" class="w-full sm:w-40 px-3 py-2 rounded-xl border border-gray-300 text-sm focus:outline-none focus:ring-2 focus:ring-green-500">
+          </div>
+          <div id="menuList" class="space-y-3 max-h-[540px] overflow-auto pr-1"></div>
+        </section>
+      </div>
+    </section>
+
+    <section id="tab-waiters" class="hidden space-y-6">
+      <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+        <section class="bg-white rounded-2xl shadow-md p-5">
+          <h3 class="text-xl font-bold mb-4">Garson Ekle</h3>
+          <div class="space-y-3">
+            <input id="waiterName" type="text" placeholder="Ad Soyad" class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-green-500">
+            <input id="waiterPhone" type="text" placeholder="Telefon (opsiyonel)" class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-green-500">
+            <input id="waiterPin" type="text" placeholder="Garson PIN (örn: 1003)" class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-green-500">
+            <button onclick="addWaiter()" class="w-full bg-green-600 hover:bg-green-700 text-white py-3 rounded-xl font-semibold">Garson Ekle</button>
+          </div>
+        </section>
+
+        <section class="xl:col-span-2 bg-white rounded-2xl shadow-md p-5">
+          <h3 class="text-xl font-bold mb-4">Garson Listesi</h3>
+          <div id="waiterList" class="space-y-3"></div>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <div id="adminAuthOverlay" class="fixed inset-0 z-[70] bg-black/40 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-gray-100 p-6">
+      <p class="text-xs uppercase tracking-wide text-green-700 font-semibold">Güvenli Giriş</p>
+      <h3 class="text-2xl font-bold mt-1">Yönetim Paneli</h3>
+      <p class="text-sm text-gray-500 mt-2">Devam etmek için yönetim şifresini girin.</p>
+      <div class="mt-4 space-y-3">
+        <input id="adminPasswordInput" type="password" placeholder="Şifre" class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-green-500">
+        <p id="adminAuthError" class="text-sm text-red-600 min-h-[1.25rem]"></p>
+      </div>
+      <div class="mt-3 grid grid-cols-2 gap-2">
+        <button type="button" onclick="window.location.href='/'" class="w-full bg-white hover:bg-gray-100 text-gray-800 border border-gray-200 py-3 rounded-xl font-semibold">Vazgeç</button>
+        <button type="button" onclick="submitAdminPassword()" class="w-full bg-green-600 hover:bg-green-700 text-white py-3 rounded-xl font-semibold">Giriş Yap</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/app.js"></script>
+  <script>
+    let currentAdminTab = 'overview';
+    let editingProductId = null;
+    let editingCategoryId = null;
+    let editingWaiterId = null;
+    let managementStarted = false;
+    let _rendering = false;
+
+    // Caches
+    let _orders = [];
+    let _tables = [];
+    let _categories = [];
+    let _products = [];
+    let _waiters = [];
+
+    function switchAdminTab(tabName) {
+      currentAdminTab = tabName;
+      ['overview', 'tables', 'menu', 'waiters'].forEach(name => {
+        document.getElementById(`tab-${name}`).classList.toggle('hidden', name !== tabName);
+        const btn = document.getElementById(`tab-${name}-btn`);
+        if (name === tabName) {
+          btn.className = 'px-4 py-2 rounded-xl font-semibold bg-green-600 text-white';
+        } else {
+          btn.className = 'px-4 py-2 rounded-xl font-semibold bg-white text-gray-700 border border-gray-200';
+        }
+      });
+    }
+
+    // ─── Data loaders ────────────────────────────────────────────
+
+    async function loadCategories() {
+      _categories = await api.get('/api/admin/categories');
+    }
+
+    async function loadProducts() {
+      _products = await getProducts();
+    }
+
+    async function loadWaiters() {
+      _waiters = await getWaiters();
+    }
+
+    async function refreshAll() {
+      if (_rendering) return;
+      _rendering = true;
+      try {
+        [_orders, _tables] = await Promise.all([getOrders(), getTables()]);
+        renderManagement();
+      } catch (e) {
+        console.error('Veri yüklenemedi:', e);
+      } finally {
+        _rendering = false;
+      }
+    }
+
+    // ─── Main render ─────────────────────────────────────────────
+
+    function renderManagement() {
+      const stats = {
+        totalOrders: _orders.length,
+        waiting:  _orders.filter(x => x.status === 'alindi').length,
+        preparing: _orders.filter(x => x.status === 'hazirlaniyor').length,
+        revenue:  _orders.reduce((sum, x) => sum + x.total, 0)
+      };
+
+      document.getElementById('statsGrid').innerHTML = `
+        <div class="bg-white rounded-2xl shadow-md p-5"><p class="text-sm text-gray-500">Toplam Sipariş</p><p class="text-3xl font-bold mt-2">${stats.totalOrders}</p></div>
+        <div class="bg-white rounded-2xl shadow-md p-5"><p class="text-sm text-gray-500">Bekleyen</p><p class="text-3xl font-bold mt-2">${stats.waiting}</p></div>
+        <div class="bg-white rounded-2xl shadow-md p-5"><p class="text-sm text-gray-500">Hazırlanıyor</p><p class="text-3xl font-bold mt-2">${stats.preparing}</p></div>
+        <div class="bg-white rounded-2xl shadow-md p-5"><p class="text-sm text-gray-500">Toplam Ciro</p><p class="text-3xl font-bold mt-2">${stats.revenue}₺</p></div>`;
+
+      const ordersHtml = _orders.length ? _orders.map(order => `
+        <tr class="border-b text-xs md:text-sm">
+          <td class="py-2 px-2 font-medium">#${escapeHtml(getOrderDisplayNo(order))}</td>
+          <td class="py-2 px-2">${escapeHtml(order.tableNo)}</td>
+          <td class="py-2 px-2 max-w-xs truncate">${order.items.map(i => `${escapeHtml(i.quantity)}x ${escapeHtml(i.name)}`).join(', ')}</td>
+          <td class="py-2 px-2">${escapeHtml(order.total)}₺</td>
+          <td class="py-2 px-2"><span class="px-2 py-1 rounded-full text-xs ${statusBadge(order.status)}">${escapeHtml(statusLabel(order.status))}</span></td>
+          <td class="py-2 px-2 text-xs">${order.deliveredByWaiterName ? escapeHtml(order.deliveredByWaiterName) : '—'}</td>
+          <td class="py-2 px-2">
+            ${order.status === 'teslim'
+              ? (order.paymentReceived
+                ? '<span class="text-xs font-semibold text-green-700">Ödeme</span>'
+                : `<button type="button" onclick="markPaidAndRefresh(${order.id})" class="bg-green-600 hover:bg-green-700 text-white px-2 py-1 rounded-lg text-xs font-semibold">Ödeme</button>`)
+              : '—'
+            }
+          </td>
+        </tr>`).join('')
+        : '<tr><td colspan="7" class="py-3 text-gray-500 text-sm">Henüz sipariş yok.</td></tr>';
+      document.getElementById('ordersTableBody').innerHTML = ordersHtml;
+
+      const ordersCardHtml = _orders.length ? _orders.map(order => `
+        <div class="border rounded-xl p-3 bg-gray-50">
+          <div class="flex justify-between items-start mb-2">
+            <div>
+              <p class="font-bold text-sm">#${escapeHtml(getOrderDisplayNo(order))}</p>
+              <p class="text-xs text-gray-500">Masa ${escapeHtml(order.tableNo)}</p>
+            </div>
+            <span class="px-2 py-1 rounded-full text-xs font-semibold ${statusBadge(order.status)}">${escapeHtml(statusLabel(order.status))}</span>
+          </div>
+          <div class="text-xs text-gray-600 mb-2 space-y-1">
+            <p><strong>Ürünler:</strong> ${order.items.map(i => `${escapeHtml(i.quantity)}x ${escapeHtml(i.name)}`).join(', ')}</p>
+            <p><strong>Tutar:</strong> ${escapeHtml(order.total)}₺</p>
+            ${order.deliveredByWaiterName ? `<p><strong>Garson:</strong> ${escapeHtml(order.deliveredByWaiterName)}</p>` : ''}
+          </div>
+          ${order.status === 'teslim' ? `<div class="pt-2 border-t">
+            ${order.paymentReceived
+              ? '<span class="text-xs font-semibold text-green-700">✓ Ödeme alındı</span>'
+              : `<button type="button" onclick="markPaidAndRefresh(${order.id})" class="w-full bg-green-600 hover:bg-green-700 text-white px-2 py-2 rounded-lg text-xs font-semibold">Ödeme Alındı</button>`}
+          </div>` : ''}
+        </div>`).join('')
+        : '<p class="text-gray-500 text-sm">Henüz sipariş yok.</p>';
+      document.getElementById('ordersCardView').innerHTML = ordersCardHtml;
+
+      const productMap = {};
+      _orders.forEach(order => order.items.forEach(item => { productMap[item.name] = (productMap[item.name] || 0) + item.quantity; }));
+      const popular = Object.entries(productMap).sort((a, b) => b[1] - a[1]).slice(0, 5);
+      document.getElementById('popularProducts').innerHTML = popular.length
+        ? popular.map(([name, count]) => `<div class="flex justify-between border-b pb-2"><span>${escapeHtml(name)}</span><span class="font-semibold">${escapeHtml(count)} adet</span></div>`).join('')
+        : '<p class="text-gray-500">Veri yok.</p>';
+
+      const summary = [
+        ['Sipariş alındı', _orders.filter(x => x.status === 'alindi').length],
+        ['Hazırlanıyor', _orders.filter(x => x.status === 'hazirlaniyor').length],
+        ['Servise hazır', _orders.filter(x => x.status === 'hazir').length],
+        ['Teslim edildi', _orders.filter(x => x.status === 'teslim').length]
+      ];
+      document.getElementById('statusSummary').innerHTML = summary.map(([label, count]) => `<div class="flex justify-between border-b pb-2"><span>${label}</span><span class="font-semibold">${count}</span></div>`).join('');
+
+      renderTables();
+      renderTableManagementList();
+
+      if (!(currentAdminTab === 'menu' && editingCategoryId != null)) {
+        renderCategories();
+      }
+      renderProductCategoryOptions();
+      if (!(currentAdminTab === 'menu' && editingProductId != null)) {
+        renderMenuList();
+      }
+      if (!(currentAdminTab === 'waiters' && editingWaiterId != null)) {
+        renderWaiters();
+      }
+      switchAdminTab(currentAdminTab);
+    }
+
+    async function markPaidAndRefresh(orderId) {
+      if (!confirm('Ödeme alındı olarak işaretlensin mi? Aynı masada başka açık sipariş yoksa masa boş görünecek.')) return;
+      try {
+        await markOrderPaid(orderId);
+        await refreshAll();
+      } catch (e) {
+        alert(e.message || 'Ödeme işaretlenemedi.');
+      }
+    }
+
+    // ─── Tables ──────────────────────────────────────────────────
+
+    function renderTables() {
+      document.getElementById('tableGrid').innerHTML = _tables
+        .slice().sort((a, b) => a.number - b.number)
+        .map(table => `<div class="rounded-2xl py-8 flex items-center justify-center font-bold text-4xl ${tableSimpleStatusClass(table.status)}">${table.number}</div>`)
+        .join('');
+    }
+
+    function renderTableManagementList() {
+      syncQrBaseUrlInput();
+      const tables = _tables.slice().sort((a, b) => a.number - b.number);
+      document.getElementById('tableManagementList').innerHTML = tables.length ? tables.map(table => `
+        <div class="border rounded-2xl p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+          <div class="flex items-center gap-4 min-w-0">
+            <img src="${escapeAttr(getQrImageUrlForTable(table.number, 150))}" alt="Masa ${escapeAttr(table.number)} QR kodu" class="w-28 h-28 rounded-xl border border-gray-200 bg-white p-2 shrink-0">
+            <div class="min-w-0">
+              <p class="font-bold">Masa ${escapeHtml(table.number)}</p>
+              <p class="text-sm text-gray-500">${tableStatusText(table.status)}</p>
+              <p class="mt-2 text-xs text-gray-500 break-all">${escapeHtml(getCustomerUrlForTable(table.number))}</p>
+            </div>
+          </div>
+          <div class="flex flex-col sm:flex-row lg:flex-col xl:flex-row gap-2">
+            <select onchange="changeTableStatus(${table.id}, this.value)" class="px-4 py-2 rounded-xl border border-gray-300">
+              <option value="bos" ${table.status === 'bos' ? 'selected' : ''}>Boş</option>
+              <option value="bekliyor" ${table.status === 'bekliyor' ? 'selected' : ''}>Sipariş Bekliyor</option>
+              <option value="hazirlaniyor" ${table.status === 'hazirlaniyor' ? 'selected' : ''}>Hazırlanıyor</option>
+              <option value="hazir" ${table.status === 'hazir' ? 'selected' : ''}>Servise Hazır</option>
+              <option value="teslim" ${table.status === 'teslim' ? 'selected' : ''}>Servis Edildi</option>
+            </select>
+            <button onclick="openTableCustomerPage(${table.number})" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-xl font-semibold">Aç</button>
+            <button onclick="copyTableLink(${table.number})" class="bg-gray-800 hover:bg-gray-900 text-white px-4 py-2 rounded-xl font-semibold">Kopyala</button>
+            <button onclick="removeTable(${table.id})" class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-xl font-semibold">Sil</button>
+          </div>
+        </div>`).join('')
+        : '<p class="text-gray-500">Masa yok.</p>';
+    }
+
+    function openTableCustomerPage(tableNo) {
+      window.open(getCustomerUrlForTable(tableNo), '_blank', 'noopener');
+    }
+
+    async function copyTableLink(tableNo) {
+      const url = getCustomerUrlForTable(tableNo);
+      try {
+        await navigator.clipboard.writeText(url);
+        alert(`Masa ${tableNo} linki kopyalandı.`);
+      } catch {
+        prompt('Masa linki:', url);
+      }
+    }
+
+    function syncQrBaseUrlInput() {
+      const input = document.getElementById('qrBaseUrlInput');
+      const hint = document.getElementById('qrBaseUrlHint');
+      if (!input || !hint) return;
+      const current = getQrBaseUrl();
+      if (document.activeElement !== input) {
+        input.value = current;
+      }
+      const host = current ? new URL(current).hostname : '';
+      const isPhoneBlockedHost = host === 'localhost' || host === '127.0.0.1' || host === '';
+      hint.textContent = isPhoneBlockedHost
+        ? 'Uyarı: localhost telefonda açılmaz. Bilgisayar IP adresi otomatik bulunamazsa buraya http://BILGISAYAR-IP:3000 yazın.'
+        : `QR kodlar şu adresle üretilecek: ${current}`;
+      hint.className = 'mt-2 text-xs ' + (isPhoneBlockedHost ? 'text-red-600 font-semibold' : 'text-gray-600');
+    }
+
+    function saveQrBaseUrlFromInput() {
+      const input = document.getElementById('qrBaseUrlInput');
+      const value = saveQrBaseUrl(input?.value || '');
+      if (!value) {
+        alert('Geçerli bir adres girin. Örn: http://192.168.1.34:3000');
+        syncQrBaseUrlInput();
+        return;
+      }
+      renderTableManagementList();
+    }
+
+    async function addTable() {
+      const numberInput = document.getElementById('newTableNumber');
+      const tableNo = Number(numberInput.value);
+      if (!tableNo) return alert('Lütfen geçerli bir masa numarası gir.');
+      try {
+        await api.post('/api/admin/tables', { tableNumber: tableNo });
+        numberInput.value = '';
+        await refreshAll();
+      } catch (e) {
+        alert(e.message || 'Masa eklenemedi.');
+      }
+    }
+
+    async function removeTable(tableId) {
+      try {
+        await api.del('/api/admin/tables/' + tableId);
+        await refreshAll();
+      } catch (e) {
+        alert(e.message || 'Masa silinemedi.');
+      }
+    }
+
+    async function changeTableStatus(tableId, newStatus) {
+      try {
+        await api.patch('/api/admin/tables/' + tableId + '/status', { status: newStatus });
+        await refreshAll();
+      } catch (e) {
+        alert(e.message || 'Durum değiştirilemedi.');
+      }
+    }
+
+    // ─── Categories ──────────────────────────────────────────────
+
+    function renderCategories() {
+      document.getElementById('categoryList').innerHTML = _categories.length ? _categories.map(cat => `
+        <div class="border rounded-xl px-4 py-3">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            ${editingCategoryId === cat.id
+              ? `<input id="editCategoryNameInput" type="text" value="${escapeAttr(cat.name)}" class="w-full sm:max-w-xs px-3 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-green-500">`
+              : `<span class="font-medium">${escapeHtml(formatCategoryLabel(cat.name))}</span>`
+            }
+            <div class="flex flex-wrap gap-2">
+              ${editingCategoryId === cat.id
+                ? `
+                  <button onclick="saveCategoryEdit(${cat.id})" class="bg-green-600 hover:bg-green-700 text-white px-3 py-2 rounded-xl text-sm font-semibold">Kaydet</button>
+                  <button onclick="cancelCategoryEdit()" class="bg-gray-200 hover:bg-gray-300 text-gray-800 px-3 py-2 rounded-xl text-sm font-semibold">İptal</button>
+                `
+                : `
+                  <button onclick="startCategoryEdit(${cat.id})" class="bg-gray-800 hover:bg-gray-900 text-white px-3 py-2 rounded-xl text-sm font-semibold">Düzenle</button>
+                  <button onclick="removeCategory(${cat.id})" class="bg-red-500 hover:bg-red-600 text-white px-3 py-2 rounded-xl text-sm font-semibold">Sil</button>
+                `
+              }
+            </div>
+          </div>
+        </div>`).join('')
+        : '<p class="text-gray-500">Kategori yok.</p>';
+    }
+
+    function startCategoryEdit(id) {
+      editingCategoryId = id;
+      renderCategories();
+      const input = document.getElementById('editCategoryNameInput');
+      if (input) input.focus();
+    }
+
+    function cancelCategoryEdit() {
+      editingCategoryId = null;
+      renderCategories();
+    }
+
+    async function saveCategoryEdit(categoryId) {
+      const input = document.getElementById('editCategoryNameInput');
+      const newName = normalizeCategoryName(input?.value || '');
+      if (!newName) return alert('Kategori adı boş olamaz.');
+      try {
+        await api.put('/api/admin/categories/' + categoryId, { name: newName });
+        editingCategoryId = null;
+        await loadCategories();
+        renderCategories();
+        renderProductCategoryOptions();
+      } catch (e) {
+        alert(e.message || 'Güncelleme başarısız.');
+      }
+    }
+
+    async function addCategory() {
+      const input = document.getElementById('newCategoryName');
+      const value = normalizeCategoryName(input.value);
+      if (!value) return alert('Kategori adı gir.');
+      try {
+        await api.post('/api/admin/categories', { name: value });
+        input.value = '';
+        await loadCategories();
+        renderCategories();
+        renderProductCategoryOptions();
+      } catch (e) {
+        alert(e.message || 'Kategori eklenemedi.');
+      }
+    }
+
+    async function removeCategory(id) {
+      const cat = _categories.find(c => c.id === id);
+      if (!cat) return;
+      try {
+        await api.del('/api/admin/categories/' + encodeURIComponent(cat.name));
+        await loadCategories();
+        renderCategories();
+        renderProductCategoryOptions();
+      } catch (e) {
+        alert(e.message || 'Kategori silinemedi.');
+      }
+    }
+
+    function renderProductCategoryOptions() {
+      document.getElementById('productCategory').innerHTML = _categories
+        .map(cat => `<option value="${escapeAttr(cat.name)}">${escapeHtml(formatCategoryLabel(cat.name))}</option>`)
+        .join('');
+    }
+
+    // ─── Products ────────────────────────────────────────────────
+
+    function renderMenuList() {
+      const search = (document.getElementById('menuSearch')?.value || '').trim().toLowerCase();
+      const menu = _products.filter(item => !search || item.name.toLowerCase().includes(search) || item.category.toLowerCase().includes(search));
+      document.getElementById('menuList').innerHTML = menu.length ? menu.map(item => `
+        <div class="border rounded-2xl p-4">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <h4 class="font-bold">${escapeHtml(item.name)}</h4>
+              <p class="text-sm text-gray-500 mt-1">${escapeHtml(item.desc || '-')}</p>
+              <div class="mt-2 flex flex-wrap gap-2">
+                <span class="px-3 py-1 rounded-full text-xs bg-gray-100 text-gray-700">${escapeHtml(formatCategoryLabel(item.category))}</span>
+                <span class="px-3 py-1 rounded-full text-xs bg-green-100 text-green-700">${escapeHtml(item.price)}₺</span>
+                ${(Number.isFinite(Number(item.dynamicEstimatedServiceMinutes)) && Number(item.dynamicEstimatedServiceMinutes) > 0)
+                  ? `<span class="px-3 py-1 rounded-full text-xs bg-purple-100 text-purple-700">Ort: ~${Number(item.dynamicEstimatedServiceMinutes)} dk</span>`
+                  : ((Number.isFinite(Number(item.estimatedServiceMinutes)) && Number(item.estimatedServiceMinutes) > 0)
+                    ? `<span class="px-3 py-1 rounded-full text-xs bg-blue-100 text-blue-700">~${Number(item.estimatedServiceMinutes)} dk</span>`
+                    : '')
+                }
+              </div>
+            </div>
+            <div class="flex gap-2">
+              <button onclick="startEditProduct(${item.id})" class="bg-gray-800 hover:bg-gray-900 text-white px-3 py-2 rounded-xl text-sm font-semibold">Düzenle</button>
+              <button onclick="removeProduct(${item.id})" class="bg-red-500 hover:bg-red-600 text-white px-3 py-2 rounded-xl text-sm font-semibold">Sil</button>
+            </div>
+          </div>
+          <div class="mt-4 ${editingProductId === item.id ? '' : 'hidden'}" id="editProduct_${item.id}">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <input id="editName_${item.id}" type="text" value="${escapeAttr(item.name || '')}" placeholder="Ürün adı" class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-green-500">
+              <input id="editPrice_${item.id}" type="number" value="${Number(item.price) || ''}" placeholder="Fiyat" class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-green-500">
+              <select id="editCategory_${item.id}" class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-green-500">
+                ${_categories.map(cat => `<option value="${escapeAttr(cat.name)}" ${cat.name === item.category ? 'selected' : ''}>${escapeHtml(formatCategoryLabel(cat.name))}</option>`).join('')}
+              </select>
+              <input id="editEta_${item.id}" type="number" min="1" max="240" value="${(Number.isFinite(Number(item.estimatedServiceMinutes)) && Number(item.estimatedServiceMinutes) > 0) ? Number(item.estimatedServiceMinutes) : ''}" placeholder="Tahmini servis süresi (dk)" class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-green-500">
+              <input id="editDesc_${item.id}" type="text" value="${escapeAttr(item.desc || '')}" placeholder="Açıklama" class="sm:col-span-2 w-full px-4 py-3 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-green-500">
+              <input id="editImage_${item.id}" type="text" value="${escapeAttr(item.image || '')}" placeholder="Görsel URL" class="sm:col-span-2 w-full px-4 py-3 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-green-500">
+            </div>
+            <div class="mt-3 flex flex-wrap gap-2">
+              <button onclick="saveProductEdits(${item.id})" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2.5 rounded-xl text-sm font-semibold">Kaydet</button>
+              <button onclick="cancelEditProduct(${item.id})" class="bg-gray-200 hover:bg-gray-300 text-gray-800 px-4 py-2.5 rounded-xl text-sm font-semibold">İptal</button>
+            </div>
+          </div>
+        </div>`).join('')
+        : '<p class="text-gray-500">Eşleşen ürün yok.</p>';
+    }
+
+    function startEditProduct(id) {
+      editingProductId = id;
+      renderMenuList();
+      const el = document.getElementById(`editName_${id}`);
+      if (el) el.focus();
+    }
+
+    function cancelEditProduct(id) {
+      if (editingProductId === id) editingProductId = null;
+      renderMenuList();
+    }
+
+    async function addProduct() {
+      const name = document.getElementById('productName').value.trim();
+      const price = Number(document.getElementById('productPrice').value);
+      const categoryName = document.getElementById('productCategory').value;
+      const etaMinutes = Number(document.getElementById('productEtaMinutes').value);
+      const desc = document.getElementById('productDesc').value.trim();
+      const imageUrl = document.getElementById('productImage').value.trim();
+
+      if (!name || !price || !categoryName) return alert('Ürün adı, fiyat ve kategori zorunlu.');
+      if (!Number.isFinite(etaMinutes) || etaMinutes <= 0) return alert('Tahmini servis süresi (dk) zorunlu ve 1+ olmalı.');
+
+      try {
+        await api.post('/api/admin/menu', {
+          name, price, categoryName,
+          estimatedServiceMinutes: Math.round(etaMinutes),
+          description: desc || 'Açıklama yok.',
+          imageUrl: imageUrl || undefined
+        });
+        ['productName', 'productPrice', 'productEtaMinutes', 'productDesc', 'productImage'].forEach(id => {
+          document.getElementById(id).value = '';
+        });
+        await loadProducts();
+        renderMenuList();
+      } catch (e) {
+        alert(e.message || 'Ürün eklenemedi.');
+      }
+    }
+
+    async function removeProduct(id) {
+      try {
+        await api.del('/api/admin/menu/' + id);
+        if (editingProductId === id) editingProductId = null;
+        await loadProducts();
+        renderMenuList();
+      } catch (e) {
+        alert(e.message || 'Ürün silinemedi.');
+      }
+    }
+
+    async function saveProductEdits(id) {
+      const name = document.getElementById(`editName_${id}`)?.value?.trim() || '';
+      const price = Number(document.getElementById(`editPrice_${id}`)?.value);
+      const categoryName = document.getElementById(`editCategory_${id}`)?.value || '';
+      const etaRaw = document.getElementById(`editEta_${id}`)?.value;
+      const etaMinutes = etaRaw == null || etaRaw === '' ? null : Number(etaRaw);
+      const desc = document.getElementById(`editDesc_${id}`)?.value?.trim() || '';
+      const imageUrl = document.getElementById(`editImage_${id}`)?.value?.trim() || '';
+
+      if (!name || !Number.isFinite(price) || price <= 0 || !categoryName) {
+        return alert('Ürün adı, fiyat (0+), kategori zorunlu.');
+      }
+      if (etaMinutes != null && (!Number.isFinite(etaMinutes) || etaMinutes <= 0)) {
+        return alert('Tahmini servis süresi boş bırakılabilir veya 1+ olmalı.');
+      }
+
+      try {
+        await api.put('/api/admin/menu/' + id, {
+          name, price, categoryName,
+          estimatedServiceMinutes: etaMinutes ? Math.round(etaMinutes) : null,
+          description: desc,
+          imageUrl
+        });
+        editingProductId = null;
+        await loadProducts();
+        renderMenuList();
+      } catch (e) {
+        alert(e.message || 'Kaydetme başarısız.');
+      }
+    }
+
+    // ─── Waiters ─────────────────────────────────────────────────
+
+    function renderWaiters() {
+      const list = document.getElementById('waiterList');
+      list.innerHTML = _waiters.length ? _waiters.slice().sort((a, b) => Number(a.id) - Number(b.id)).map(waiter => `
+        <div class="border rounded-2xl p-4">
+          ${editingWaiterId === waiter.id
+            ? `
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-2 mb-3">
+                <input id="editWaiterName_${waiter.id}" type="text" value="${escapeAttr(waiter.name || '')}" class="px-3 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-green-500">
+                <input id="editWaiterPhone_${waiter.id}" type="text" value="${escapeAttr(waiter.phone || '')}" placeholder="Telefon" class="px-3 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-green-500">
+                <input id="editWaiterPin_${waiter.id}" type="text" placeholder="Yeni PIN (değiştirmek için)" class="px-3 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-green-500">
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button onclick="saveWaiterEdits(${waiter.id})" class="bg-green-600 hover:bg-green-700 text-white px-3 py-2 rounded-xl text-sm font-semibold">Kaydet</button>
+                <button onclick="cancelWaiterEdit()" class="bg-gray-200 hover:bg-gray-300 text-gray-800 px-3 py-2 rounded-xl text-sm font-semibold">İptal</button>
+              </div>
+            `
+            : `
+              <div class="flex items-center justify-between gap-3">
+                <div>
+                  <p class="font-semibold">${escapeHtml(waiter.name || '-')}</p>
+                  <p class="text-sm text-gray-500">Telefon: ${escapeHtml(waiter.phone || '-')}</p>
+                </div>
+                <div class="flex gap-2">
+                  <button onclick="startWaiterEdit(${waiter.id})" class="bg-gray-800 hover:bg-gray-900 text-white px-3 py-2 rounded-xl text-sm font-semibold">Düzenle</button>
+                  <button onclick="removeWaiter(${waiter.id})" class="bg-red-500 hover:bg-red-600 text-white px-3 py-2 rounded-xl text-sm font-semibold">Sil</button>
+                </div>
+              </div>
+            `
+          }
+        </div>
+      `).join('')
+      : '<p class="text-gray-500">Henüz garson yok.</p>';
+    }
+
+    async function addWaiter() {
+      const name = String(document.getElementById('waiterName')?.value || '').trim();
+      const phone = String(document.getElementById('waiterPhone')?.value || '').trim();
+      const pin = String(document.getElementById('waiterPin')?.value || '').trim();
+      if (!name || !pin) return alert('Garson adı ve PIN zorunlu.');
+      try {
+        await api.post('/api/admin/waiters', { name, phone, pin });
+        ['waiterName', 'waiterPhone', 'waiterPin'].forEach(id => {
+          const input = document.getElementById(id);
+          if (input) input.value = '';
+        });
+        await loadWaiters();
+        renderWaiters();
+      } catch (e) {
+        alert(e.message || 'Garson eklenemedi.');
+      }
+    }
+
+    function startWaiterEdit(id) {
+      editingWaiterId = Number(id);
+      renderWaiters();
+    }
+
+    function cancelWaiterEdit() {
+      editingWaiterId = null;
+      renderWaiters();
+    }
+
+    async function saveWaiterEdits(id) {
+      const waiterId = Number(id);
+      const name = String(document.getElementById(`editWaiterName_${waiterId}`)?.value || '').trim();
+      const phone = String(document.getElementById(`editWaiterPhone_${waiterId}`)?.value || '').trim();
+      const pin = String(document.getElementById(`editWaiterPin_${waiterId}`)?.value || '').trim();
+      if (!name) return alert('Garson adı zorunlu.');
+      try {
+        await api.put('/api/admin/waiters/' + waiterId, { name, phone, pin: pin || undefined });
+        editingWaiterId = null;
+        await loadWaiters();
+        renderWaiters();
+      } catch (e) {
+        alert(e.message || 'Güncelleme başarısız.');
+      }
+    }
+
+    async function removeWaiter(id) {
+      const waiterId = Number(id);
+      if (!confirm('Bu garson silinsin mi?')) return;
+      try {
+        await api.del('/api/admin/waiters/' + waiterId);
+        if (editingWaiterId === waiterId) editingWaiterId = null;
+        await loadWaiters();
+        renderWaiters();
+      } catch (e) {
+        alert(e.message || 'Silme başarısız.');
+      }
+    }
+
+    // ─── System reset ────────────────────────────────────────────
+
+    async function resetSystemData() {
+      if (!confirm('Tüm siparişler temizlensin ve masa durumları boş olarak sıfırlansın mı? Menü, kategori ve garsonlar korunacak.')) return;
+      try {
+        await api.post('/api/admin/tables/reset', {});
+        await refreshAll();
+      } catch (e) {
+        alert(e.message || 'Sıfırlama başarısız.');
+      }
+    }
+
+    // ─── Helpers ─────────────────────────────────────────────────
+
+    function normalizeCategoryName(value) {
+      return String(value || '').trim().replace(/\s+/g, ' ');
+    }
+
+    // ─── Auth ────────────────────────────────────────────────────
+
+    async function startManagementPage() {
+      if (managementStarted) return;
+      managementStarted = true;
+
+      await Promise.all([loadCategories(), loadProducts(), loadWaiters()]);
+      await refreshAll();
+
+      setInterval(refreshAll, 10_000);
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshAll(); });
+
+      const socket = getSocket();
+      socket.on('order:new',          () => refreshAll());
+      socket.on('order:statusUpdate', () => refreshAll());
+      socket.on('order:paymentReceived', () => refreshAll());
+      socket.on('tables:updated',     () => refreshAll());
+    }
+
+    async function submitAdminPassword() {
+      const input = document.getElementById('adminPasswordInput');
+      const error = document.getElementById('adminAuthError');
+      const value = String(input?.value || '');
+      try {
+        await loginUser('Admin', value, 'admin');
+        const overlay = document.getElementById('adminAuthOverlay');
+        if (overlay) overlay.classList.add('hidden');
+        startManagementPage();
+      } catch (e) {
+        if (error) error.textContent = e.message || 'Şifre hatalı, tekrar deneyin.';
+        if (input) input.focus();
+      }
+    }
+
+    const existingAdmin = getLoggedInUser();
+    if (existingAdmin && existingAdmin.role === 'admin') {
+      const overlay = document.getElementById('adminAuthOverlay');
+      if (overlay) overlay.classList.add('hidden');
+      startManagementPage();
+    } else {
+      const input = document.getElementById('adminPasswordInput');
+      if (input) {
+        input.focus();
+        input.addEventListener('keydown', event => {
+          if (event.key === 'Enter') submitAdminPassword();
+        });
+      }
+    }
+  </script>
+</body>
+</html>

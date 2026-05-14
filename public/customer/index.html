@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Q-Link - Müşteri</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 text-gray-800 min-h-screen">
+  <header class="bg-green-600 text-white shadow-md sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-4 py-3 sm:py-4 flex items-center justify-between gap-3 flex-wrap">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="min-w-0">
+          <h1 class="text-xl sm:text-2xl md:text-3xl font-bold truncate">Q-Link</h1>
+          <p class="text-green-100 text-xs sm:text-sm">Müşteri · Menü ve sipariş</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 ml-auto">
+        <button type="button" onclick="callWaiter()" id="btnCallWaiterDesktop" class="bg-white hover:bg-green-50 active:bg-green-100 text-green-700 px-3 sm:px-4 py-2 min-h-[40px] rounded-xl text-sm font-semibold whitespace-nowrap shadow-sm focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-green-600">Garson Çağır</button>
+        <div class="bg-green-500 px-3 sm:px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap" title="QR ile bu masa için açıldı">
+          Masa <span id="tableNoLabel">—</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <section class="max-w-7xl mx-auto px-4 py-6">
+    <div class="bg-white rounded-2xl shadow-md p-6">
+      <h2 class="text-2xl md:text-3xl font-bold">Menü</h2>
+      <p class="text-gray-500 mt-2">Ürün seç, sepete ekle, sipariş ver ve sadece durumunu takip et.</p>
+    </div>
+  </section>
+
+  <main class="max-w-7xl mx-auto px-4 pb-28 lg:pb-10 grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <section class="lg:col-span-2 order-1 lg:order-1">
+      <div id="categoryButtons" class="flex flex-wrap gap-2 sm:gap-3 mb-5 sticky top-[4.5rem] z-30 bg-gray-100/95 backdrop-blur py-2 -mx-1 px-1"></div>
+      <div id="productGrid" class="grid sm:grid-cols-2 gap-4 sm:gap-5"></div>
+    </section>
+
+    <aside class="space-y-6 order-2 lg:order-2">
+      <div class="bg-white rounded-2xl shadow-md p-4 sm:p-5">
+        <h3 class="text-xl font-bold mb-4">Sepetim</h3>
+        <div id="cartItems" class="space-y-3 min-h-[3rem]"><p class="text-gray-500 text-sm">Sepetiniz boş.</p></div>
+        <div class="mt-5 border-t pt-4 flex justify-between items-center text-lg font-bold">
+          <span>Toplam</span>
+          <span id="totalPrice" class="text-green-600 tabular-nums">0₺</span>
+        </div>
+        <button type="button" onclick="submitOrder()" id="btnSubmitDesktop" class="hidden lg:block mt-5 w-full bg-green-600 hover:bg-green-700 active:bg-green-800 text-white py-3.5 min-h-[48px] rounded-xl font-semibold shadow-sm focus:outline-none focus:ring-2 focus:ring-green-400 focus:ring-offset-2">Siparişi Ver</button>
+        <p id="orderMessage" class="mt-4 text-sm font-medium min-h-[1.25rem]"></p>
+      </div>
+
+      <div class="bg-white rounded-2xl shadow-md p-5">
+        <div class="flex items-center justify-between mb-4 gap-2">
+          <h3 class="text-xl font-bold">Sipariş Takibi</h3>
+          <span id="statusText" class="text-sm font-semibold text-gray-500 text-right">Henüz verilmedi</span>
+        </div>
+        <p id="etaText" class="text-sm text-gray-500 mb-4" hidden></p>
+        <div class="space-y-4" role="list" aria-label="Sipariş aşamaları">
+          <div class="flex items-center gap-3"><div id="step1" class="w-4 h-4 shrink-0 rounded-full bg-gray-300 ring-2 ring-offset-2 ring-transparent" aria-hidden="true"></div><p class="font-medium">Sipariş alındı</p></div>
+          <div class="flex items-center gap-3"><div id="step2" class="w-4 h-4 shrink-0 rounded-full bg-gray-300 ring-2 ring-offset-2 ring-transparent" aria-hidden="true"></div><p class="font-medium">Hazırlanıyor</p></div>
+          <div class="flex items-center gap-3"><div id="step3" class="w-4 h-4 shrink-0 rounded-full bg-gray-300 ring-2 ring-offset-2 ring-transparent" aria-hidden="true"></div><p class="font-medium">Servise hazır</p></div>
+          <div class="flex items-center gap-3"><div id="step4" class="w-4 h-4 shrink-0 rounded-full bg-gray-300 ring-2 ring-offset-2 ring-transparent" aria-hidden="true"></div><p class="font-medium">Teslim edildi</p></div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl shadow-md p-5">
+        <h3 class="text-xl font-bold mb-4">En Çok Satılan Ürünler</h3>
+        <div id="popularProductsCustomer" class="space-y-3"></div>
+      </div>
+    </aside>
+  </main>
+
+  <div id="mobileCartBar" class="lg:hidden fixed bottom-0 left-0 right-0 z-50 border-t border-gray-200 bg-white/95 backdrop-blur shadow-[0_-4px_20px_rgba(0,0,0,0.08)] px-4 py-3 safe-area-pb" hidden>
+    <div class="max-w-7xl mx-auto space-y-3">
+      <div class="flex items-center gap-3">
+        <div class="flex-1 min-w-0">
+          <p class="text-xs text-gray-500">Toplam</p>
+          <p id="mobileTotalPrice" class="text-lg font-bold text-green-600 tabular-nums">0₺</p>
+        </div>
+        <button type="button" onclick="submitOrder()" id="btnSubmitMobile" class="flex-1 max-w-[220px] bg-green-600 hover:bg-green-700 active:bg-green-800 text-white py-3.5 min-h-[48px] rounded-xl font-semibold shadow-sm focus:outline-none focus:ring-2 focus:ring-green-400 focus:ring-offset-2">Siparişi Ver</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="orderConfirmModal" onclick="onOrderModalBackdrop(event)" class="fixed inset-0 z-[60] hidden items-end sm:items-center justify-center bg-black/45 p-0 sm:p-4" aria-hidden="true">
+    <div class="w-full sm:max-w-lg bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[85vh] overflow-hidden">
+      <div class="px-5 py-4 border-b border-gray-100 flex items-start justify-between gap-3">
+        <div>
+          <p class="text-xs uppercase tracking-wide text-green-700 font-semibold">Sipariş Onayı</p>
+          <h3 class="text-xl font-bold text-gray-900">Siparişi tamamla</h3>
+        </div>
+        <button type="button" onclick="closeOrderConfirm(false)" class="min-w-[40px] min-h-[40px] rounded-xl border border-gray-200 text-gray-500 hover:text-gray-700 hover:bg-gray-50">✕</button>
+      </div>
+      <div class="px-5 py-4 space-y-4 overflow-y-auto max-h-[52vh]">
+        <div class="rounded-2xl border border-green-100 bg-green-50 px-4 py-3 text-sm">
+          <span class="text-gray-600">Masa</span>
+          <span id="confirmTableNo" class="ml-2 font-bold text-green-700"></span>
+        </div>
+        <div>
+          <p class="text-sm font-semibold text-gray-700 mb-2">Sipariş Özeti</p>
+          <div id="confirmItems" class="space-y-2 text-sm text-gray-700"></div>
+        </div>
+        <div>
+          <label for="confirmOrderNote" class="text-sm font-semibold text-gray-700 mb-2 block">Mutfak Notu (opsiyonel)</label>
+          <textarea id="confirmOrderNote" rows="3" maxlength="200" placeholder="Örn: Soğansız olsun, acısız olsun..." class="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-500"></textarea>
+        </div>
+      </div>
+      <div class="px-5 py-4 border-t border-gray-100 bg-gray-50">
+        <div class="flex items-center justify-between text-base font-bold mb-3">
+          <span>Toplam</span>
+          <span id="confirmTotalPrice" class="text-green-700"></span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <button type="button" onclick="closeOrderConfirm(false)" class="w-full bg-white hover:bg-gray-100 text-gray-800 border border-gray-200 py-3 rounded-xl font-semibold">Vazgeç</button>
+          <button type="button" onclick="closeOrderConfirm(true)" class="w-full bg-green-600 hover:bg-green-700 text-white py-3 rounded-xl font-semibold">Siparişi Onayla</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="chatbotPanel" class="fixed right-4 bottom-24 lg:bottom-5 z-[65] hidden w-[calc(100vw-2rem)] max-w-sm overflow-hidden rounded-3xl bg-white shadow-2xl border border-gray-200">
+    <div class="bg-green-600 text-white px-5 py-4 flex items-center justify-between gap-3">
+      <div>
+        <p class="text-xs font-semibold text-green-100">Q-Link Asistan</p>
+        <h3 class="text-lg font-bold">Yemek önerisi</h3>
+      </div>
+      <button type="button" onclick="toggleChatbot(false)" class="min-w-[40px] min-h-[40px] rounded-xl bg-white/15 hover:bg-white/25 font-bold focus:outline-none focus:ring-2 focus:ring-white/60">✕</button>
+    </div>
+    <div id="chatbotMessages" class="h-80 overflow-y-auto bg-gray-50 px-4 py-4 space-y-3"></div>
+    <div class="px-4 py-3 border-t border-gray-100 bg-white">
+      <div class="flex flex-wrap gap-2 mb-3">
+        <button type="button" onclick="askChatbotQuick('burger oner')" class="px-3 py-2 rounded-full bg-green-50 text-green-700 text-xs font-semibold">Burger</button>
+        <button type="button" onclick="askChatbotQuick('tatli oner')" class="px-3 py-2 rounded-full bg-green-50 text-green-700 text-xs font-semibold">Tatlı</button>
+        <button type="button" onclick="askChatbotQuick('icecek oner')" class="px-3 py-2 rounded-full bg-green-50 text-green-700 text-xs font-semibold">İçecek</button>
+        <button type="button" onclick="askChatbotQuick('en cok satilan')" class="px-3 py-2 rounded-full bg-green-50 text-green-700 text-xs font-semibold">Popüler</button>
+      </div>
+      <form onsubmit="submitChatbotMessage(event)" class="flex gap-2">
+        <input id="chatbotInput" type="text" maxlength="120" placeholder="Ne yemek istersiniz?" class="flex-1 min-w-0 rounded-xl border border-gray-300 px-3 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-green-500">
+        <button type="submit" class="bg-green-600 hover:bg-green-700 text-white px-4 py-3 rounded-xl text-sm font-bold">Gönder</button>
+      </form>
+    </div>
+  </div>
+
+  <button id="chatbotToggle" type="button" onclick="toggleChatbot()" class="fixed right-4 bottom-24 lg:bottom-5 z-[64] bg-green-600 hover:bg-green-700 text-white rounded-full shadow-xl px-5 py-4 font-bold focus:outline-none focus:ring-2 focus:ring-green-300">
+    Asistan
+  </button>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/app.js"></script>
+  
+  <script>
+    function parseTableNo() {
+      const pathMatch = window.location.pathname.match(/\/masa\/(\d+)/);
+      if (pathMatch) {
+        const n = parseInt(pathMatch[1], 10);
+        if (Number.isFinite(n) && n >= 1 && n <= 999) return n;
+      }
+      const q = new URLSearchParams(window.location.search).get('masa');
+      const n = q != null && q !== '' ? parseInt(q, 10) : NaN;
+      if (Number.isFinite(n) && n >= 1 && n <= 999) return n;
+      return 1;
+    }
+    const TABLE_NO = parseTableNo();
+    const cart = [];
+    let activeCategory = 'all';
+    let pendingOrderConfirm = null;
+    let allProducts = [];
+    let allCategoryNames = [];
+    let currentOrder = null;
+    let waiterCallTs = null;
+
+    function renderCategoryButtons() {
+      const wrap = document.getElementById('categoryButtons');
+      const all = ['all', ...allCategoryNames];
+      wrap.innerHTML = all.map(cat => `
+        <button type="button" onclick="setCategory(${jsStringArg(cat)})" class="${activeCategory === cat ? 'bg-green-600 text-white' : 'bg-white'} shadow-md px-4 py-2.5 min-h-[44px] rounded-full text-sm font-medium hover:bg-gray-50 ${activeCategory === cat ? 'hover:bg-green-700' : ''} focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2">
+          ${cat === 'all' ? 'Tümü' : escapeHtml(formatCategoryLabel(cat))}
+        </button>`).join('');
+    }
+
+    function setCategory(category) {
+      activeCategory = category;
+      renderCategoryButtons();
+      renderProducts();
+    }
+
+    function renderProducts() {
+      const grid = document.getElementById('productGrid');
+      const products = allProducts.filter(item => activeCategory === 'all' || item.category === activeCategory);
+      grid.innerHTML = products.length ? products.map(item => `
+        <div class="bg-white rounded-2xl shadow-md overflow-hidden">
+          <img src="${escapeAttr(item.image)}" alt="${escapeAttr(item.name)}" class="w-full h-52 object-cover">
+          <div class="p-5">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <h4 class="text-lg font-bold">${escapeHtml(item.name)}</h4>
+                <p class="text-sm text-gray-500 mt-1">${escapeHtml(item.desc)}</p>
+              </div>
+              <span class="text-green-600 font-bold text-lg">${escapeHtml(item.price)}₺</span>
+            </div>
+            <div class="mt-4 flex flex-wrap gap-2">
+              ${(Number.isFinite(Number(item.calories)) && Number(item.calories) > 0)
+                ? `<span class="px-3 py-1 rounded-full bg-orange-50 text-orange-700 text-xs font-semibold">${Number(item.calories)} kcal</span>`
+                : ''}
+              ${(item.allergens || []).length
+                ? `<span class="px-3 py-1 rounded-full bg-red-50 text-red-700 text-xs font-semibold">Alerjen: ${escapeHtml((item.allergens || []).join(', '))}</span>`
+                : '<span class="px-3 py-1 rounded-full bg-green-50 text-green-700 text-xs font-semibold">Alerjen yok</span>'}
+            </div>
+            <button type="button" onclick="addToCart(${item.id})" class="mt-4 w-full bg-green-600 hover:bg-green-700 active:bg-green-800 text-white py-3 min-h-[48px] rounded-xl font-semibold focus:outline-none focus:ring-2 focus:ring-green-400 focus:ring-offset-2">Sepete Ekle</button>
+          </div>
+        </div>`).join('') : '<div class="bg-white rounded-2xl shadow-md p-6 text-gray-500">Bu kategoride ürün yok.</div>';
+    }
+
+    function addToCart(id) {
+      const product = allProducts.find(x => x.id === id);
+      if (!product) return;
+      const existing = cart.find(x => x.id === id);
+      if (existing) existing.quantity += 1;
+      else cart.push({ ...product, quantity: 1 });
+      renderCart();
+    }
+
+    function changeQty(id, delta) {
+      const item = cart.find(x => x.id === id);
+      if (!item) return;
+      item.quantity += delta;
+      if (item.quantity <= 0) {
+        const idx = cart.findIndex(x => x.id === id);
+        cart.splice(idx, 1);
+      }
+      renderCart();
+    }
+
+    function renderCart() {
+      const cartItems = document.getElementById('cartItems');
+      const totalPrice = document.getElementById('totalPrice');
+      if (!cart.length) {
+        cartItems.innerHTML = '<p class="text-gray-500 text-sm">Sepetiniz boş.</p>';
+        totalPrice.textContent = '0₺';
+        const mobileBar = document.getElementById('mobileCartBar');
+        const mobileTotal = document.getElementById('mobileTotalPrice');
+        if (mobileBar && mobileTotal) {
+          mobileTotal.textContent = '0₺';
+          mobileBar.hidden = true;
+        }
+        return;
+      }
+      let total = 0;
+      cartItems.innerHTML = cart.map(item => {
+        total += item.price * item.quantity;
+        return `
+        <div class="border-b pb-3">
+          <div class="flex justify-between items-start gap-3">
+            <div>
+              <p class="font-medium">${escapeHtml(item.name)}</p>
+              <p class="text-sm text-gray-500">${escapeHtml(item.price)}₺</p>
+            </div>
+            <p class="font-semibold">${escapeHtml(item.price * item.quantity)}₺</p>
+          </div>
+          <div class="mt-2 flex items-center gap-2">
+            <button type="button" onclick="changeQty(${item.id},-1)" class="min-w-[44px] min-h-[44px] rounded-lg bg-gray-200 hover:bg-gray-300 active:bg-gray-400 text-lg font-semibold leading-none focus:outline-none focus:ring-2 focus:ring-green-500" aria-label="Azalt">−</button>
+            <span class="font-medium min-w-[2ch] text-center">${item.quantity}</span>
+            <button type="button" onclick="changeQty(${item.id},1)" class="min-w-[44px] min-h-[44px] rounded-lg bg-gray-200 hover:bg-gray-300 active:bg-gray-400 text-lg font-semibold leading-none focus:outline-none focus:ring-2 focus:ring-green-500" aria-label="Artır">+</button>
+          </div>
+        </div>`;
+      }).join('');
+      totalPrice.textContent = total + '₺';
+      const mobileBar = document.getElementById('mobileCartBar');
+      const mobileTotal = document.getElementById('mobileTotalPrice');
+      if (mobileBar && mobileTotal) {
+        mobileTotal.textContent = total + '₺';
+        mobileBar.hidden = !cart.length;
+      }
+    }
+
+    async function submitOrder() {
+      const msg = document.getElementById('orderMessage');
+      if (!cart.length) {
+        msg.textContent = 'Lütfen önce sepete ürün ekleyin.';
+        msg.className = 'mt-4 text-sm font-medium text-red-600';
+        return;
+      }
+
+      const total = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
+      openOrderConfirm({
+        tableNo: TABLE_NO,
+        items: cart.map(item => ({ ...item })),
+        total,
+        onConfirm: async () => {
+          const noteInput = document.getElementById('confirmOrderNote');
+          const note = noteInput ? String(noteInput.value || '').trim() : '';
+          try {
+            const createdOrder = await createOrder({
+              tableNo: TABLE_NO,
+              items: cart.map(item => ({ id: item.id, name: item.name, price: item.price, quantity: item.quantity })),
+              note
+            });
+            cart.length = 0;
+            renderCart();
+            msg.textContent = `Siparişiniz oluşturuldu. Sipariş no: #${getOrderDisplayNo(createdOrder)}`;
+            msg.className = 'mt-4 text-sm font-medium text-green-600';
+            await refreshOrder();
+            renderPopularProductsForCustomer();
+          } catch (e) {
+            msg.textContent = e.message || 'Sipariş oluşturulamadı.';
+            msg.className = 'mt-4 text-sm font-medium text-red-600';
+          }
+        }
+      });
+    }
+
+    function openOrderConfirm({ tableNo, items, total, onConfirm }) {
+      const modal = document.getElementById('orderConfirmModal');
+      const tableEl = document.getElementById('confirmTableNo');
+      const itemsEl = document.getElementById('confirmItems');
+      const totalEl = document.getElementById('confirmTotalPrice');
+      const noteEl = document.getElementById('confirmOrderNote');
+      if (!modal || !tableEl || !itemsEl || !totalEl || !noteEl) return;
+
+      tableEl.textContent = String(tableNo);
+      itemsEl.innerHTML = items.map(item => `
+        <div class="flex items-center justify-between rounded-xl bg-white border border-gray-100 px-3 py-2">
+          <span>${escapeHtml(item.quantity)}x ${escapeHtml(item.name)}</span>
+          <span class="font-semibold tabular-nums">${escapeHtml(item.price * item.quantity)}₺</span>
+        </div>
+      `).join('');
+      totalEl.textContent = `${total}₺`;
+      noteEl.value = '';
+
+      pendingOrderConfirm = typeof onConfirm === 'function' ? onConfirm : null;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      modal.setAttribute('aria-hidden', 'false');
+      document.body.classList.add('overflow-hidden');
+    }
+
+    function closeOrderConfirm(confirmed) {
+      const modal = document.getElementById('orderConfirmModal');
+      if (!modal) return;
+      modal.classList.remove('flex');
+      modal.classList.add('hidden');
+      modal.setAttribute('aria-hidden', 'true');
+      document.body.classList.remove('overflow-hidden');
+
+      const action = pendingOrderConfirm;
+      pendingOrderConfirm = null;
+      if (confirmed && action) action();
+    }
+
+    function onOrderModalBackdrop(event) {
+      if (event.target && event.target.id === 'orderConfirmModal') {
+        closeOrderConfirm(false);
+      }
+    }
+
+    async function callWaiter() {
+      const now = Date.now();
+      if (waiterCallTs != null && now - waiterCallTs < 60_000) return;
+      try {
+        await recordWaiterCall(TABLE_NO);
+        waiterCallTs = now;
+        const msg = document.getElementById('orderMessage');
+        if (msg) {
+          msg.textContent = 'Garson çağrıldı.';
+          msg.className = 'mt-4 text-sm font-medium text-green-600';
+        }
+      } catch (e) {
+        // Server-side cooldown active or network error
+      }
+      syncWaiterCallButton();
+    }
+
+    function syncWaiterCallButton() {
+      const buttons = [document.getElementById('btnCallWaiterDesktop')].filter(Boolean);
+      if (!buttons.length) return;
+      const cooldownMs = 60_000;
+      const now = Date.now();
+      const remaining = waiterCallTs == null ? 0 : Math.max(0, cooldownMs - (now - waiterCallTs));
+      const disabled = remaining > 0;
+      buttons.forEach(btn => {
+        btn.disabled = disabled;
+        btn.classList.toggle('opacity-50', disabled);
+        btn.classList.toggle('cursor-not-allowed', disabled);
+        btn.textContent = disabled ? `Garson Çağır (${Math.ceil(remaining / 1000)} sn)` : 'Garson Çağır';
+      });
+    }
+
+    function syncTracking() {
+      let order = currentOrder;
+      if (order?.status === 'teslim' && order?.paymentReceived) order = null;
+
+      const stepNo = { alindi: 1, hazirlaniyor: 2, hazir: 3, teslim: 4 }[order?.status] || 0;
+      const steps = [
+        document.getElementById('step1'),
+        document.getElementById('step2'),
+        document.getElementById('step3'),
+        document.getElementById('step4')
+      ];
+      const baseDone = 'w-4 h-4 shrink-0 rounded-full bg-green-500 ring-2 ring-green-600/30 ring-offset-2';
+      const baseTodo = 'w-4 h-4 shrink-0 rounded-full bg-gray-300 ring-2 ring-transparent ring-offset-2';
+      const current  = 'w-4 h-4 shrink-0 rounded-full bg-white border-[3px] border-green-600 ring-2 ring-green-200 ring-offset-2';
+      steps.forEach((step, idx) => {
+        const n = idx + 1;
+        if (stepNo >= 4 && n <= 4) step.className = baseDone;
+        else if (n < stepNo) step.className = baseDone;
+        else if (n === stepNo && stepNo > 0 && stepNo < 4) step.className = current;
+        else step.className = baseTodo;
+      });
+
+      const labels = ['Henüz verilmedi', 'Sipariş alındı', 'Hazırlanıyor', 'Servise hazır', 'Teslim edildi'];
+      const text = document.getElementById('statusText');
+      text.textContent = labels[stepNo];
+      text.className = 'text-sm font-semibold text-right ' + (stepNo ? 'text-green-600' : 'text-gray-500');
+
+      const etaEl = document.getElementById('etaText');
+      const remainingMs = order ? getOrderRemainingMs(order) : null;
+      const etaRaw = order ? Number(order.estimatedServiceMinutes) : NaN;
+      const etaMinutes = Number.isFinite(etaRaw) && etaRaw > 0 ? etaRaw : null;
+      if (!order || etaMinutes == null) {
+        etaEl.hidden = true;
+      } else {
+        if (order.status === 'alindi') {
+          etaEl.textContent = 'Siparişiniz hazırlanmaya başlayınca tahmini hazırlanma süresi yazacaktır.';
+        } else {
+          const remainingText = remainingMs != null ? formatMsAsMinutesRoundedUp(remainingMs) : '—';
+          etaEl.textContent = `Tahmini teslim süresi: ~${remainingText}`;
+        }
+        etaEl.hidden = false;
+      }
+    }
+
+    async function refreshOrder() {
+      try {
+        const order = await getLatestOrderByTable(TABLE_NO);
+        currentOrder = order;
+        syncTracking();
+      } catch (e) { /* network error, keep cached value */ }
+    }
+
+    async function renderPopularProductsForCustomer() {
+      const wrap = document.getElementById('popularProductsCustomer');
+      if (!wrap) return;
+      try {
+        const orders = await getOrders();
+        const productMap = {};
+        orders.forEach(order => {
+          (order.items || []).forEach(item => {
+            const key = item.name || 'Ürün';
+            const qty = Math.max(1, Number(item.quantity) || 1);
+            productMap[key] = (productMap[key] || 0) + qty;
+          });
+        });
+        const popular = Object.entries(productMap).sort((a, b) => b[1] - a[1]).slice(0, 5);
+        wrap.innerHTML = popular.length
+          ? popular.map(([name, count]) => `<div class="flex justify-between border-b pb-2"><span>${escapeHtml(name)}</span><span class="font-semibold">${escapeHtml(count)} adet</span></div>`).join('')
+          : '<p class="text-gray-500 text-sm">Henüz satış verisi yok.</p>';
+      } catch (e) {
+        wrap.innerHTML = '<p class="text-gray-500 text-sm">Veri yüklenemedi.</p>';
+      }
+    }
+
+    // --- Chatbot Logic ---
+    let chatbotStarted = false;
+    const chatbotState = {
+      lastQuery: '',
+      mood: '',
+      budget: '',
+      wantsDrink: false,
+      lastRecommendations: []
+    };
+
+    function toggleChatbot(forceOpen = null) {
+      const panel = document.getElementById('chatbotPanel');
+      const toggle = document.getElementById('chatbotToggle');
+      const input = document.getElementById('chatbotInput');
+      if (!panel || !toggle) return;
+      const shouldOpen = forceOpen == null ? panel.classList.contains('hidden') : Boolean(forceOpen);
+      panel.classList.toggle('hidden', !shouldOpen);
+      toggle.classList.toggle('hidden', shouldOpen);
+      if (shouldOpen) {
+        startChatbot();
+        setTimeout(() => input?.focus(), 50);
+      }
+    }
+
+    function startChatbot() {
+      if (chatbotStarted) return;
+      chatbotStarted = true;
+      addChatbotMessage('bot', 'Merhaba, ben Q-Link Asistan. Bugün nasıl bir şey istersiniz: doyurucu, hafif, tatlı, içecekli ya da uygun fiyatlı?');
+    }
+
+    function addChatbotMessage(sender, content, { html = false } = {}) {
+      const wrap = document.getElementById('chatbotMessages');
+      if (!wrap) return;
+      const isUser = sender === 'user';
+      const row = document.createElement('div');
+      row.className = `flex ${isUser ? 'justify-end' : 'justify-start'}`;
+      const bubble = document.createElement('div');
+      bubble.className = `${isUser ? 'bg-green-600 text-white' : 'bg-white text-gray-800 border border-gray-200'} max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-6 shadow-sm`;
+      if (html) bubble.innerHTML = content;
+      else bubble.textContent = content;
+      row.appendChild(bubble);
+      wrap.appendChild(row);
+      wrap.scrollTop = wrap.scrollHeight;
+    }
+
+    function submitChatbotMessage(event) {
+      event.preventDefault();
+      const input = document.getElementById('chatbotInput');
+      const text = String(input?.value || '').trim();
+      if (!text) return;
+      input.value = '';
+      addChatbotMessage('user', text);
+      handleChatbotConversation(text);
+    }
+
+    function askChatbotQuick(text) {
+      const input = document.getElementById('chatbotInput');
+      if (input) input.value = text;
+      submitChatbotMessage(new Event('submit'));
+    }
+
+    function updateChatbotState(query) {
+      const q = normalizeChatText(query);
+      chatbotState.lastQuery = query;
+      if (q.includes('doyurucu') || q.includes('aciktim') || q.includes('ana yemek')) chatbotState.mood = 'doyurucu';
+      if (q.includes('hafif')) chatbotState.mood = 'hafif';
+      if (q.includes('tatli') || q.includes('tatlı')) chatbotState.mood = 'tatli';
+      if (q.includes('burger')) chatbotState.mood = 'burger';
+      if (q.includes('pizza')) chatbotState.mood = 'pizza';
+      if (q.includes('eksi') || q.includes('ekşi') || q.includes('ferah')) chatbotState.mood = 'eksi';
+      if (q.includes('aci') || q.includes('acı')) chatbotState.mood = 'aci';
+      if (q.includes('kremali') || q.includes('kremalı')) chatbotState.mood = 'kremali';
+      if (q.includes('peynir')) chatbotState.mood = 'peynirli';
+      if (q.includes('tavuk')) chatbotState.mood = 'tavuk';
+      if (q.includes('etli') || q.includes('et severim') || q.includes('kofte') || q.includes('köfte')) chatbotState.mood = 'etli';
+      if (q.includes('icecek') || q.includes('kola') || q.includes('limonata')) {
+        chatbotState.mood = 'icecek';
+        chatbotState.wantsDrink = true;
+      }
+      if (q.includes('ucuz') || q.includes('uygun')) chatbotState.budget = 'uygun';
+      if (q.includes('farketmez') || q.includes('fark etmez') || q.includes('sen sec')) chatbotState.mood = 'surprise';
+    }
+
+    function isGreeting(query) {
+      const q = normalizeChatText(query);
+      return ['merhaba', 'selam', 'hello', 'hi'].some(word => q.includes(word));
+    }
+
+    function isThanks(query) {
+      const q = normalizeChatText(query);
+      return q.includes('tesekkur') || q.includes('sagol') || q.includes('sağol') || q.includes('tamam');
+    }
+
+    function isAskingForAnother(query) {
+      const q = normalizeChatText(query);
+      return q.includes('baska') || q.includes('başka') || q.includes('alternatif') || q.includes('diger');
+    }
+
+    function chatbotNeedsClarification(query) {
+      const q = normalizeChatText(query);
+      const hasFoodSignal = ['burger', 'pizza', 'tatli', 'tatlı', 'icecek', 'kola', 'limonata', 'patates', 'hafif', 'doyurucu', 'ucuz', 'uygun', 'populer', 'oner', 'öner', 'aciktim', 'ana yemek', 'farketmez', 'sen sec', 'eksi', 'ekşi', 'ferah', 'aci', 'acı', 'kremali', 'kremalı', 'peynir', 'tavuk', 'etli', 'kofte', 'köfte'].some(word => q.includes(word));
+      return !hasFoodSignal && q.split(/\s+/).filter(Boolean).length <= 2;
+    }
+
+    function getConversationalLead(query, recommendations) {
+      const q = normalizeChatText(query);
+      const first = recommendations[0];
+      if (!first) return 'Menüde şu an uygun bir önerim yok gibi görünüyor.';
+      if (isAskingForAnother(query)) return 'Tabii, başka bir alternatif düşünelim.';
+      if (q.includes('populer') || q.includes('cok satilan')) return 'En çok tercih edilenlerden başlayalım.';
+      if (chatbotState.budget === 'uygun') return 'Uygun fiyatlı tarafta en mantıklı seçenekler bunlar.';
+      if (chatbotState.mood === 'doyurucu') return `${first.name} iyi bir doyurucu seçim olur. Yanına bir içecek de yakışır.`;
+      if (chatbotState.mood === 'hafif') return 'Daha hafif bir tercih için bunlar iyi gider.';
+      if (chatbotState.mood === 'tatli') return 'Tatlı tarafında şunları öne çıkarırım.';
+      if (chatbotState.mood === 'icecek') return 'İçecek için şu seçenekleri önerebilirim.';
+      if (chatbotState.mood === 'eksi') return 'Ekşi ve ferah tat seviyorsan bu seçenekler daha uygun.';
+      if (chatbotState.mood === 'aci') return 'Acı seven biri için daha karakterli seçeneklere bakalım.';
+      if (chatbotState.mood === 'kremali') return 'Kremalı ve yumuşak tatlara uygun seçenekler bunlar.';
+      if (chatbotState.mood === 'peynirli') return 'Peynirli tatları seviyorsan bunlar iyi gider.';
+      if (chatbotState.mood === 'tavuk') return 'Tavuklu seçeneklerden en mantıklıları bunlar.';
+      if (chatbotState.mood === 'etli') return 'Etli ve daha doyurucu tarafta bunları öneririm.';
+      if (chatbotState.mood === 'surprise') return `Ben olsam ${first.name} ile başlardım.`;
+      return `Bence ${first.name} iyi bir seçim olabilir. İstersen alternatifleri de ekledim.`;
+    }
+
+    function handleChatbotConversation(query) {
+      if (isGreeting(query)) {
+        addChatbotMessage('bot', 'Merhaba! Bugün nasıl bir şey olsun: doyurucu mu, hafif mi, tatlı mı?');
+        return;
+      }
+      if (isThanks(query)) {
+        addChatbotMessage('bot', 'Rica ederim. Aklına takılan olursa buradayım; istersen önerilen ürünü sepete de ekleyebilirsin.');
+        return;
+      }
+      if (chatbotNeedsClarification(query)) {
+        addChatbotMessage('bot', 'Biraz daha yönlendireyim mi? Burger, pizza, tatlı, içecek, uygun fiyatlı veya doyurucu diye yazabilirsiniz.');
+        return;
+      }
+      updateChatbotState(query);
+      respondWithRecommendations(query);
+    }
+
+    function normalizeChatText(value) {
+      return String(value || '')
+        .toLocaleLowerCase('tr-TR')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '');
+    }
+
+    async function getProductPopularityCounts() {
+      const counts = {};
+      const orders = await getOrders();
+      orders.forEach(order => {
+        (order.items || []).forEach(item => {
+          const id = Number(item.id);
+          if (!Number.isFinite(id)) return;
+          counts[id] = (counts[id] || 0) + Math.max(1, Number(item.quantity) || 1);
+        });
+      });
+      return counts;
+    }
+
+    function scoreProductForChat(product, query, popularityCounts) {
+      const text = normalizeChatText(`${product.name || ''} ${product.desc || ''} ${product.category || ''} ${(product.allergens || []).join(' ')}`);
+      const category = normalizeChatText(product.category || '');
+      const q = normalizeChatText(query);
+      let score = 0;
+      if (q.includes('populer') || q.includes('cok satilan') || q.includes('favori')) score += popularityCounts[Number(product.id)] || 0;
+      if (q.includes('burger') && category.includes('burger')) score += 8;
+      if (q.includes('pizza') && category.includes('pizza')) score += 8;
+      if ((q.includes('icecek') || q.includes('cola') || q.includes('kola') || q.includes('limonata')) && (category.includes('icecek') || text.includes('icecek'))) score += 8;
+      if ((q.includes('tatli') || q.includes('tatlı') || q.includes('cheesecake')) && (category.includes('tatli') || text.includes('tatli') || text.includes('cheesecake'))) score += 8;
+      if ((q.includes('yan') || q.includes('patates') || q.includes('atistirmalik')) && (category.includes('yan') || text.includes('patates'))) score += 8;
+      if ((q.includes('eksi') || q.includes('ekşi') || q.includes('ferah')) && (text.includes('limon') || text.includes('frambuaz') || text.includes('nane') || text.includes('salata') || category.includes('icecek') || category.includes('salata'))) score += 9;
+      if ((q.includes('aci') || q.includes('acı')) && (text.includes('biber') || text.includes('sucuk') || text.includes('sos') || category.includes('pizza'))) score += 6;
+      if ((q.includes('kremali') || q.includes('kremalı') || q.includes('yumusak')) && (text.includes('krema') || text.includes('kremali') || text.includes('alfredo') || text.includes('cheesecake') || text.includes('sut'))) score += 8;
+      if (q.includes('peynir') && (text.includes('cheddar') || text.includes('mozzarella') || text.includes('parmesan') || text.includes('peynir'))) score += 8;
+      if (q.includes('tavuk') && text.includes('tavuk')) score += 8;
+      if ((q.includes('etli') || q.includes('et severim') || q.includes('kofte') || q.includes('köfte')) && (text.includes('et') || text.includes('kofte') || text.includes('kiyma') || text.includes('dana'))) score += 8;
+      if ((q.includes('tatli istemiyorum') || q.includes('tatlı istemiyorum')) && category.includes('tatli')) score -= 12;
+      if (q.includes('icecek istemiyorum') && category.includes('icecek')) score -= 12;
+      if (q.includes('hafif') && (category.includes('icecek') || category.includes('tatli'))) score += 3;
+      if ((q.includes('ucuz') || q.includes('uygun')) && Number(product.price) <= 100) score += 4;
+      if ((q.includes('doyurucu') || q.includes('aciktim') || q.includes('ana yemek')) && Number(product.price) >= 150) score += 4;
+      for (const word of q.split(/\s+/).filter(w => w.length >= 3)) {
+        if (text.includes(word)) score += 2;
+      }
+      return score;
+    }
+
+    function getAvoidedAllergensFromQuery(query) {
+      const q = normalizeChatText(query);
+      const avoided = [];
+      const hasAvoidSignal = q.includes('alerji') || q.includes('alerjim') || q.includes('istemiyorum') || q.includes('yemiyorum') || q.includes('olmasin') || q.includes('olmasın') || q.includes('siz');
+      const allergenWords = [
+        ['gluten', ['gluten', 'glutensiz']],
+        ['süt ürünü', ['sut', 'süt', 'laktoz', 'laktozsuz']],
+        ['yumurta', ['yumurta']],
+        ['susam', ['susam']],
+        ['hardal', ['hardal']],
+        ['fıstık', ['fistik', 'fıstık']],
+      ];
+      for (const [allergen, words] of allergenWords) {
+        if (words.some(word => q.includes(normalizeChatText(word))) && hasAvoidSignal) {
+          avoided.push(allergen);
+        }
+      }
+      return avoided;
+    }
+
+    function productHasAvoidedAllergen(product, avoidedAllergens) {
+      const productAllergens = (product.allergens || []).map(normalizeChatText);
+      return avoidedAllergens.some(allergen => {
+        const normalized = normalizeChatText(allergen);
+        return productAllergens.some(productAllergen => productAllergen.includes(normalized) || normalized.includes(productAllergen));
+      });
+    }
+
+    async function getChatbotRecommendations(query) {
+      const avoidedAllergens = getAvoidedAllergensFromQuery(query);
+      const products = allProducts.filter(product => !productHasAvoidedAllergen(product, avoidedAllergens));
+      const popularityCounts = await getProductPopularityCounts();
+      const scored = products
+        .map(product => ({ product, score: scoreProductForChat(product, query, popularityCounts) }))
+        .sort((a, b) => b.score - a.score || Number(a.product.price || 0) - Number(b.product.price || 0));
+      const best = scored.filter(item => item.score > 0).slice(0, 3).map(item => item.product);
+      if (best.length) return best;
+      return products
+        .slice()
+        .sort((a, b) => (popularityCounts[Number(b.id)] || 0) - (popularityCounts[Number(a.id)] || 0))
+        .slice(0, 3);
+    }
+
+    async function respondWithRecommendations(query) {
+      const recommendations = await getChatbotRecommendations(query);
+      chatbotState.lastRecommendations = recommendations;
+      if (!recommendations.length) {
+        const avoided = getAvoidedAllergensFromQuery(query);
+        addChatbotMessage('bot', avoided.length
+          ? `Bu alerjenleri içermeyen uygun ürün bulamadım: ${avoided.join(', ')}. Garsona danışmanız iyi olur.`
+          : 'Şu an menüde ürün bulamadım. Yönetim panelinden menüye ürün ekleyebilirsiniz.');
+        return;
+      }
+      const lead = getConversationalLead(query, recommendations);
+      const cards = recommendations.map(product => `
+        <div class="rounded-xl border border-gray-200 bg-gray-50 p-3 mb-2 last:mb-0">
+          <div class="flex justify-between gap-3">
+            <div>
+              <p class="font-bold">${escapeHtml(product.name)}</p>
+              <p class="text-xs text-gray-500 mt-1">${escapeHtml(product.desc || formatCategoryLabel(product.category))}</p>
+              <p class="text-xs text-gray-500 mt-1">${Number.isFinite(Number(product.calories)) ? `${Number(product.calories)} kcal` : 'Kalori bilgisi yok'} · ${(product.allergens || []).length ? `Alerjen: ${escapeHtml((product.allergens || []).join(', '))}` : 'Alerjen yok'}</p>
+            </div>
+            <p class="font-bold text-green-700 whitespace-nowrap">${escapeHtml(product.price)}₺</p>
+          </div>
+          <button type="button" onclick="addChatbotProductToCart(${Number(product.id)})" class="mt-3 w-full rounded-xl bg-green-600 hover:bg-green-700 text-white px-3 py-2 text-xs font-bold">Sepete ekle</button>
+        </div>
+      `).join('');
+      const followUp = chatbotState.wantsDrink
+        ? 'İstersen yiyecek tarafından da bir eşleştirme önerebilirim.'
+        : 'Yanına içecek veya tatlı da istersen söyle, ona göre tamamlayayım.';
+      addChatbotMessage('bot', `${escapeHtml(lead)}<div class="mt-3">${cards}</div><p class="mt-2 text-xs text-gray-500">${escapeHtml(followUp)}</p>`, { html: true });
+    }
+
+    function addChatbotProductToCart(productId) {
+      addToCart(Number(productId));
+      const product = allProducts.find(item => Number(item.id) === Number(productId));
+      addChatbotMessage('bot', `${product ? product.name : 'Ürün'} sepete eklendi. Siparişi tamamlamadan önce not eklemek istersen onay ekranında yazabilirsin.`);
+    }
+
+    // --- Init ---
+    async function init() {
+      document.getElementById('tableNoLabel').textContent = String(TABLE_NO);
+      try {
+        [allProducts, allCategoryNames] = await Promise.all([getProducts(), getCategories()]);
+      } catch (e) {
+        console.error('Menü yüklenemedi:', e);
+      }
+      renderCategoryButtons();
+      renderProducts();
+      renderCart();
+      syncWaiterCallButton();
+      await refreshOrder();
+      renderPopularProductsForCustomer();
+
+      joinRoom('table_' + TABLE_NO);
+      const socket = getSocket();
+
+      socket.on('order:statusUpdate', (order) => {
+        if (Number(order?.table_number) === TABLE_NO) refreshOrder();
+      });
+      socket.on('order:delivered', (order) => {
+        if (Number(order?.table_number) === TABLE_NO) refreshOrder();
+      });
+      socket.on('order:paymentReceived', (order) => {
+        if (Number(order?.table_number) === TABLE_NO) refreshOrder();
+      });
+    }
+
+    setInterval(syncTracking, 1000);
+    setInterval(syncWaiterCallButton, 1000);
+    setInterval(refreshOrder, 30_000);
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) refreshOrder();
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape') closeOrderConfirm(false);
+    });
+
+    init();
+  </script>
+  <style>
+    .safe-area-pb { padding-bottom: max(0.75rem, env(safe-area-inset-bottom)); }
+  </style>
+</body>
+</html>
